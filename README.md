@@ -9,6 +9,7 @@
   <img src="https://img.shields.io/badge/OpenAI-GPT--4o--mini-412991?logo=openai" alt="OpenAI"/>
   <img src="https://img.shields.io/badge/PostgreSQL-Supabase-3ECF8E?logo=supabase" alt="Supabase"/>
   <img src="https://img.shields.io/badge/Deployed-Render%20%2B%20Vercel-brightgreen" alt="Deployed"/>
+  <a href="https://github.com/Ajay2700/Ai-Interviewer/actions/workflows/tests.yml"><img src="https://github.com/Ajay2700/Ai-Interviewer/actions/workflows/tests.yml/badge.svg" alt="Tests"/></a>
 </p>
 
 ---
@@ -51,6 +52,7 @@
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)
 - [Local Development](#local-development)
+- [Testing](#testing)
 - [Environment Variables](#environment-variables)
 - [Production Deployment](#production-deployment)
 - [Resilience & Observability](#resilience--observability)
@@ -680,6 +682,45 @@ npm run dev
 ```
 
 The Vite dev server proxies all `/api` requests to `http://127.0.0.1:8010` automatically — no extra config needed.
+
+---
+
+## Testing
+
+The backend has an automated API test suite: **263 pytest tests** in `backend/tests/`.
+GitHub Actions runs it on every push and pull request (`.github/workflows/tests.yml`).
+
+### Run the tests locally
+
+```bash
+cd backend
+python -m venv .venv
+source .venv/bin/activate        # Windows: .\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+pytest
+```
+
+No API key, `.env` file or database setup is needed. The tests call the real FastAPI app through
+`TestClient`, use a temporary SQLite database, and replace OpenAI, Whisper and email sending with
+fakes, so they never call an outside service.
+
+### What the tests cover
+
+| File | Tests | Area |
+|---|---|---|
+| `test_health.py` | 19 | `/health`, Swagger docs, all 12 documented routes exist |
+| `test_interview_start.py` | 25 | Start interview: modes, question source, input validation, AI outage (503) |
+| `test_interview_flow.py` | 29 | Next question, 5-second cooldown, per-interview limits, proctoring log |
+| `test_upload_validation.py` | 32 | Audio type check, 5 MB size boundary, transcript + evaluation with AI mocked |
+| `test_rate_limit.py` | 16 | 10 requests per minute: 10th passes, 11th gets 429, per user and per IP |
+| `test_quotas.py` | 21 | Daily question and token quotas, daily reset, usage summary |
+| `test_admin_auth.py` | 34 | Admin endpoints with no token, bad or expired token, valid token |
+| `test_admin_questions.py` | 39 | Question create, list, update, delete and payload validation |
+| `test_admin_otp.py` | 32 | Email code login: request, verify, expiry, attempt lock (email mocked) |
+| `test_database_fallback.py` | 16 | PostgreSQL to SQLite startup fallback, default question seeding |
+
+The suite has positive, negative and boundary cases, and uses `pytest.mark.parametrize` and shared
+fixtures (`backend/tests/conftest.py`).
 
 ---
 
