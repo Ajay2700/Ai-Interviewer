@@ -201,6 +201,9 @@ def enforce_next_question_cooldown_or_raise(session: Dict[str, Any]) -> None:
         return
     try:
         last_dt = datetime.fromisoformat(last_question_at.replace("Z", "+00:00"))
+        if last_dt.tzinfo is None:
+            # SQLite returns datetimes without a timezone; they are stored in UTC.
+            last_dt = last_dt.replace(tzinfo=timezone.utc)
         now_dt = datetime.now(timezone.utc)
         elapsed = (now_dt - last_dt).total_seconds()
         if elapsed < settings.next_question_cooldown_seconds:
