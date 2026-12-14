@@ -44,3 +44,7 @@ desktop.ini
 .idea/
 *.swp
 *.swo
+
+# ── Runtime output ─────────────────────────────────────────────────────────────
+backend/logs/
+backend/tmp_uploads/
